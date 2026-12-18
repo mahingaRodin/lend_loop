@@ -1,0 +1,79 @@
+{
+  "name": "LendLoop Request notifications",
+  "id": "LendLoopNotify01",
+  "nodes": [
+    {
+      "name": "Signed webhook",
+      "id": "LendLoopNotify01Signedwebhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "70aae268-7029-49b4-baa4-fa891cc3e192"
+    },
+    {
+      "name": "LendLoop",
+      "id": "LendLoopNotify01LendLoop",
+      "type": "CUSTOM.lendLoop",
+      "typeVersion": 1,
+      "position": [300, 0],
+      "parameters": {
+        "operation": "notify"
+      }
+    },
+    {
+      "name": "Result",
+      "id": "LendLoopNotify01Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [600, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { outcome: $json.outcome || \"rejected\" } }}",
+        "options": {
+          "responseCode": "={{ $json.code }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Signed webhook": {
+      "main": [
+        [
+          {
+            "node": "LendLoop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LendLoop": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "errorWorkflow": "LendLoopErrors01"
+  }
+}

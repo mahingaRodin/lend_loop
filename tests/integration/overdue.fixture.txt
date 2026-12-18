@@ -1,0 +1,26 @@
+// Copy to convex/localFixture.ts only on an isolated local backend.
+import {internalMutation} from "./_generated/server"
+import {v} from "convex/values"
+export const seed=internalMutation({args:{},returns:v.object({loanId:v.id("loans"),toolId:v.id("tools")}),handler:async ctx=>{
+ const now=Date.now(),deadline=Math.floor(now/86400000)*86400000
+ const date=new Date(deadline-86400000).toISOString().slice(0,10)
+ const times={createdAt:now,updatedAt:now}
+ async function account(subject:string){
+ return ctx.db.insert("users",{...times,role:"user",trustedLender:false,tokenIdentifier:"https://clerk.invalid|"+subject})
+ }
+ const lenderId=await account("local-overdue-"+now),borrowerId=await account("local-borrower-"+now)
+ const toolId=await ctx.db.insert("tools",{...times,name:"Local overdue fixture",ownerId:lenderId,category:"other",condition:"good",shortDescription:"Reminder test only"})
+ const loanId=await ctx.db.insert("loans",{...times,lenderId,borrowerId,toolId,startDate:date,endDate:date,status:"approved",deadline})
+ return {loanId,toolId}
+}})
+import {internalQuery} from "./_generated/server"
+export const inspect=internalQuery({args:{},handler:async ctx=>{
+ const tool=(await ctx.db.query("tools").order("desc").take(20)).find(t=>t.name==="Local overdue fixture")
+ if(!tool)throw Error("missing")
+ const loan=await ctx.db.query("loans").withIndex("by_tool_status",q=>q.eq("toolId",tool._id)).first()
+ if(!loan)throw Error("missing")
+ const user=await ctx.db.get(tool.ownerId)
+ const receipts=await ctx.db.query("notificationReceipts").withIndex("by_loan",q=>q.eq("loanId",loan._id)).take(10)
+ return {subject:user?.tokenIdentifier.split("|")[1],loanId:loan._id,toolId:tool._id,other:loan.lenderId,recipient:loan.borrowerId,count:receipts.filter(r=>r.eventType==="overdue").length}
+}})
+

@@ -1,0 +1,28 @@
+name: LendLoop checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26.13.1"
+          cache: npm
+      - run: node scripts/check-secrets.mjs
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:ui
+      - run: npm run build
+      - run: npm audit --audit-level=high

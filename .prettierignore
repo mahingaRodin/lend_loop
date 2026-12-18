@@ -1,0 +1,6 @@
+.next
+.convex
+convex/_generated
+package-lock.json
+next-env.d.ts
+coverage

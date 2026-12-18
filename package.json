@@ -1,0 +1,44 @@
+{
+  "name": "lendloop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:race": "node tests/integration/local-race.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "codegen": "convex codegen --typecheck disable",
+    "test:ui": "node tests/e2e/components.mjs",
+    "test:public": "node tests/e2e/public.mjs",
+    "test:automation": "node tests/integration/automation.mjs",
+    "test:signatures": "node tests/integration/signed.mjs",
+    "relay": "node n8n/relay.mjs"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.15.3",
+    "convex": "1.52.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "5.0.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "convex-test": "0.0.76",
+    "esbuild": "0.27.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

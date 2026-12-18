@@ -1,0 +1,45 @@
+{
+  "name": "LendLoop Error handler",
+  "id": "LendLoopErrors01",
+  "nodes": [
+    {
+      "name": "Failure",
+      "id": "LendLoopErrors01Failure",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "name": "LendLoop",
+      "id": "LendLoopErrors01LendLoop",
+      "type": "CUSTOM.lendLoop",
+      "typeVersion": 1,
+      "position": [300, 0],
+      "parameters": {
+        "operation": "failure"
+      }
+    }
+  ],
+  "connections": {
+    "Failure": {
+      "main": [
+        [
+          {
+            "node": "LendLoop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

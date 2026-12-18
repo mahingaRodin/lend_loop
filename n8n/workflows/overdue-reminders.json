@@ -1,0 +1,74 @@
+{
+  "name": "LendLoop Overdue reminders",
+  "id": "LendLoopDaily001",
+  "nodes": [
+    {
+      "name": "Daily UTC",
+      "id": "LendLoopDaily001DailyUTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "LendLoop",
+      "id": "LendLoopDaily001LendLoop",
+      "type": "CUSTOM.lendLoop",
+      "typeVersion": 1,
+      "position": [300, 0],
+      "parameters": {
+        "operation": "daily"
+      }
+    },
+    {
+      "name": "Manual",
+      "id": "LendLoopDaily001Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 220],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily UTC": {
+      "main": [
+        [
+          {
+            "node": "LendLoop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "LendLoop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "errorWorkflow": "LendLoopErrors01"
+  }
+}
