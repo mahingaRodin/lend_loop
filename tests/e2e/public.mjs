@@ -50,23 +50,29 @@ try {
   );
   const response = await page.goto(origin);
   const html = await response.text();
-  const headers=response.headers()
-  const policy=headers["content-security-policy"]
-  expect(policy).toContain("frame-ancestors 'none'")
-  expect(policy).not.toContain("unsafe-eval")
-  expect(headers["x-content-type-options"]).toBe("nosniff")
-  expect(headers["permissions-policy"]).toContain("camera=()")
-  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin")
-  expect(headers["cache-control"]).toContain("no-store")
-  const nonce=policy.match(/'nonce-([^']+)'/)?.[1]
-  expect(nonce).toBeTruthy()
-  expect(html.includes('nonce="'+nonce+'"')).toBe(true)
-  const repeat=await fetch(origin)
-  expect(repeat.headers.get("content-security-policy")).not.toContain(nonce)
-  for(const path of ["/tools","/admin","/my-requests","/my-listings","/incoming-requests"]){
-    const denied=await fetch(origin+path,{redirect:"manual"})
-    expect([301,302,303,307,308,401,404,503]).toContain(denied.status)
-    expect(denied.headers.get("cache-control")).toContain("no-store")
+  const headers = response.headers();
+  const policy = headers["content-security-policy"];
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).not.toContain("unsafe-eval");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["permissions-policy"]).toContain("camera=()");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["cache-control"]).toContain("no-store");
+  const nonce = policy.match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(html.includes('nonce="' + nonce + '"')).toBe(true);
+  const repeat = await fetch(origin);
+  expect(repeat.headers.get("content-security-policy")).not.toContain(nonce);
+  for (const path of [
+    "/tools",
+    "/admin",
+    "/my-requests",
+    "/my-listings",
+    "/incoming-requests",
+  ]) {
+    const denied = await fetch(origin + path, { redirect: "manual" });
+    expect([301, 302, 303, 307, 308, 401, 404, 503]).toContain(denied.status);
+    expect(denied.headers.get("cache-control")).toContain("no-store");
   }
   await expect(page.getByText(name)).toBeVisible({ timeout: 15000 });
   for (const width of [375, 768, 1440]) {

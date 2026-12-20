@@ -1,0 +1,65 @@
+# Demo and verification
+
+## What was actually verified
+
+Checks ran locally on Windows with Node 26.13.1, npm 11.20.0, Chrome, local Convex, Docker Desktop and n8n 3.6.8. The live automation tests use local operator impersonation and a real mock-receipt database. They do not test Clerk credentials or send messages to people.
+
+| Gate                      | Command                                                      | Observed outcome                                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install                   | npm ci --prefer-offline                                      | Separate temporary directory, 403 packages installed. npm warned about deprecated ESLint 9 and esbuild install policy.                                                                                                                                                                       |
+| Dependency check          | npm audit --audit-level=high                                 | Zero known vulnerabilities reported at the time of the run                                                                                                                                                                                                                                   |
+| Code quality              | npm run format:check, npm run lint, npm run typecheck        | Passed locally                                                                                                                                                                                                                                                                               |
+| Unit and backend          | npm test                                                     | 39 tests across six files passed, including the simulated UTC midnight tick, authorization, scheduling, invalid signatures and retry cases                                                                                                                                                   |
+| Clean build               | npm run build                                                | Passed with local configuration and separately from a fresh dependency installation using Git-visible files without environment files                                                                                                                                                        |
+| Isolated UI               | npm run test:ui                                              | Chrome passed with mocked hooks. Filters, date validation, keyboard dialogs, actions and role visibility                                                                                                                                                                                     |
+| Public production browser | npm run test:public                                          | Passed against local Convex. Exact WebSocket row, HTML and DOM privacy, real-time archive removal, 375/768/1440 widths, keyboard CTA, unique nonces, no-store, anti-framing, permissions, referrer and nosniff. Anonymous requests to five protected routes denied without configured Clerk. |
+| Approval concurrency      | npm run test:race                                            | Two clients contested dates, one approval, one conflict and one approval event                                                                                                                                                                                                               |
+| Automation                | npm run test:automation                                      | Pending, approved, returned, declined and cancelled each produced one persisted mock receipt for the checked transition                                                                                                                                                                      |
+| Rejection and recovery    | npm run test:signatures                                      | Five invalid requests rejected on each receiver. A signed nonexistent target deliberately induced HTTP 500. The error workflow logged the failure. A subsequent valid test passed.                                                                                                           |
+| Daily reminders           | Manual n8n CLI and node tests/integration/return-fixture.mjs | Phase 4 observed one creation, one duplicate, then no work after return. Six parallel writes converged on one receipt. See [commands](../n8n/README.md).                                                                                                                                     |
+| Configuration             | docker compose config --quiet, docker compose ps             | Configuration valid, service healthy on loopback. Three workflows persisted after restart.                                                                                                                                                                                                   |
+| Secret hygiene            | npm run check:secrets, git check-ignore                      | Git-visible pattern check passed. Local session, key, environment and database paths are ignored.                                                                                                                                                                                            |
+| Live accounts             | npm run test:members                                         | **Blocked** before opening a browser. No saved development sessions or real Clerk keys were available.                                                                                                                                                                                       |
+| Hosted CI                 | .github/workflows/ci.yml                                     | Defined for pushes and pull requests. No remote run was initiated or verified.                                                                                                                                                                                                               |
+
+## Reproduce the local checks
+
+Follow the [setup guide](../README.md) first. Use Windows Chrome for Playwright or set BROWSER_CHANNEL to a supported installed channel. The local test scripts expect a dedicated Convex backend on port 3210 and the generated local operator configuration. Run the public test after the production build. It starts its own server on 4353. Use separate terminals for Convex, the callback relay and Next.js. Tests leave fictitious loan history and archived listings. Use an isolated disposable project.
+
+```sh
+npm ci
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run test:ui
+npm run build
+npm run test:public
+npm run test:race
+npm run test:signatures
+npm run test:automation
+npm run check:secrets
+npm audit --audit-level=high
+```
+
+After configuring a real development issuer and matching Clerk keys, rebuild and run `npm run start -- -H 127.0.0.1 -p 4351`. Use three separate development sessions. Sign in interactively in each Playwright window and close it after reaching the workspace. Create the ignored .auth directory first. The saved files contain credentials. Never share them or include them in CI.
+
+```sh
+npx playwright open --channel=chrome --save-storage=.auth/owner.json http://127.0.0.1:4351/sign-in
+npx playwright open --channel=chrome --save-storage=.auth/borrower.json http://127.0.0.1:4351/sign-in
+npx playwright open --channel=chrome --save-storage=.auth/admin.json http://127.0.0.1:4351/sign-in
+npm run test:members
+```
+
+Bootstrap the admin through the private dashboard before running the suite. Use fresh sessions and a functioning local notification stack. The member test creates and edits a fixture, requests dates, approves and returns, checks activity and admin denial, then archives as admin. Separately verify sign-out, account switching, refresh, expired tokens, decline, cancel and trust changes. Remove the local browser states after testing. No automatic 09:00 UTC execution, real overnight browser refresh, TLS HSTS deployment or hosted CI run has been observed.
+
+## Five-minute walkthrough
+
+Prepare three signed-in profiles, the local stack, a disposable overdue fixture and the redacted error log. This is a reviewer script, not a claim of a completed Clerk demo.
+
+1. **0:00–0:40** Open the public page. Inspect a Convex WebSocket result. The tool object contains only name and category. Explain why a current result does not promise future dates.
+2. **0:40–1:40** The lender lists a tool. The borrower selects its category and requests inclusive UTC dates. Submit a second overlapping range before approval.
+3. **1:40–2:40** Approve the first request. The competing request can no longer be approved. Show the race test for direct concurrent calls. Expand notification activity and distinguish queued, accepted and mock recorded.
+4. **2:40–3:40** Run the manual overdue workflow twice using the [fixture instructions](../n8n/README.md). Inspect one receipt, return the tool, then verify the next run has no eligible item for that loan.
+5. **3:40–4:30** Show the admin all-loan view. Toggle lender trust, archive a listing and verify its history remains. Try the admin route as a normal member.
+6. **4:30–5:00** Show the error workflow log and a successful retry or subsequent run. Explain why the transaction and notification delivery are separate. Close with the [production gaps](PRODUCTION_READINESS.md).

@@ -19,7 +19,7 @@ const event = {
 };
 export const publicTool = v.object({ name: v.string(), category });
 export default defineSchema({
-  calendar: defineTable({utcDay:v.number()}),
+  calendar: defineTable({ utcDay: v.number() }),
   users: defineTable({
     tokenIdentifier: v.string(),
     role: v.union(v.literal("user"), v.literal("admin")),

@@ -1,4 +1,4 @@
-import {observeDay} from "./calendar"
+import { observeDay } from "./calendar";
 import { v } from "convex/values";
 import {
   mutation,
@@ -55,7 +55,7 @@ export const listPublicAvailable = query({
   args: {},
   returns: v.array(publicTool),
   handler: async (ctx) => {
-    await observeDay(ctx)
+    await observeDay(ctx);
     const now = Date.now(),
       rows = [];
     const candidates = await ctx.db
@@ -87,7 +87,7 @@ export const listAvailableForMembers = query({
     }),
   ),
   handler: async (ctx, args) => {
-    await observeDay(ctx)
+    await observeDay(ctx);
     const actor = await user(ctx),
       now = Date.now(),
       r = args.dateRange;

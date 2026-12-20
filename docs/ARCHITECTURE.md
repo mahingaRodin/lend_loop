@@ -1,6 +1,6 @@
 # LendLoop architecture
 
-Phase 1 defines schema and validation only. The following access and transaction rules are implementation requirements for subsequent phases.
+The implementation is a single Next.js application with a Convex backend and a local n8n integration.
 
 ## Data boundaries
 
@@ -31,10 +31,86 @@ Use server UTC calendar days inclusive, today through day 180, maximum 30 days. 
 
 Commit transition, audit, stable outbox event and internal scheduling together. Creation and cancellation target lender, other transitions target borrower. Dispatch separately to a fixed n8n webhook. Acknowledgment means accepted. Only a verified receipt records mock delivery. Use finite backoff, leases and recovery for missing receipts.
 
-Daily UTC n8n schedule → signed overdue page → signed receipts → atomic eligibility check and one mock reminder per loan/day → participant subscription. Verify raw body and route using separate directional keys. Isolate editor and restrict diagnostics. No live workflow exists in Phase 1.
+Daily UTC n8n schedule → signed overdue page → signed receipts → atomic eligibility check and one mock reminder per loan/day → participant subscription. Verify raw body and route using separate directional keys. Isolate editor and restrict diagnostics. See [workflow contracts](WORKFLOW_CONTRACTS.md) for retry and delivery semantics.
 
-## Phase 2 implementation limits
+## Query budgets and consistency
 
-Public discovery checks at most 200 active candidates and returns at most 40 available rows. Member catalogue, personal lists and lender selector cap at 100 records per query. Admin loan history uses cursor pagination capped at 100. Activity merges recent receipts and outstanding events into at most 20 rows. Larger catalogues need continued pagination. Clients must refresh time-dependent subscriptions at UTC rollover.
+Public discovery checks at most 200 active candidates and returns at most 40 available rows. Member catalogue, personal lists and lender selector cap at 100 records per query. Admin loan history uses cursor pagination capped at 100. Activity merges recent receipts and outstanding events into at most 20 rows. Larger catalogues need continued pagination. An internal UTC midnight cron updates one calendar document. Catalogue and loan reads subscribe to that document to re-evaluate time-dependent availability. Mutations always use the server clock. A delayed cron can delay display updates.
 
-Each transition inserts a stable loan ID plus status event once, protected by the atomic source-state check. A scheduled internal check marks still-unclaimed work retryable after five minutes. Delivery, retry dispatch and reconciliation are deferred to Phase 4. The mock receipt table remains empty until a verified write-back.
+Each transition inserts a stable loan ID plus status event once, protected by the atomic source-state check. The mutation schedules dispatch immediately. The recovery cron finds expired leases and due retries every minute. Only a verified write-back creates a mock receipt.
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  Visitor -->|tools:listPublicAvailable| Convex
+  Browser --> Next[Next.js App Router]
+  Next --> Clerk
+  Browser -->|Clerk token| Convex
+  Convex -->|indexed transaction| DB[(Convex data)]
+  DB -->|outbox| Dispatch[Internal action]
+  Dispatch -->|signed POST| N[n8n]
+  N -->|signed HTTPS| Relay[Local TLS relay]
+  Relay -->|two loopback paths| Convex
+  Convex -->|authorized subscriptions| Browser
+```
+
+## Loan lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> approved: lender checks availability
+  pending --> declined: lender
+  pending --> cancelled: borrower
+  approved --> returned: lender on or after start
+  note right of approved
+    Overdue is derived from the deadline.
+  end note
+```
+
+## Approval and notification
+
+```mermaid
+sequenceDiagram
+  participant L as Lender
+  participant C as Convex
+  participant A as Dispatch
+  participant N as n8n
+  L->>C: loans:approve
+  C->>C: Verify actor, status, tool and approved index range
+  alt Overlap or unresolved possession
+    C-->>L: CONFLICT
+  else Available
+    C->>C: Commit loan, audit, event and schedule
+    C-->>L: Approved
+    C->>A: automation:dispatch
+    A->>C: Claim lease
+    A->>N: POST /webhook/lendloop-events
+    N->>C: POST /automation/receipts
+    C-->>N: created or duplicate
+    N-->>A: Acknowledge
+    C-->>L: loans:activity
+  end
+```
+
+Two simultaneous approvals read overlapping indexed ranges. Convex optimistic concurrency control retries an invalidated transaction. On retry the committed reservation is visible, so the conflicting mutation aborts before writing its event. Pending requests remain independent. A client-side availability check alone could race, and synchronous external delivery could repeat on transaction retry. These risks motivated the indexed transaction and durable outbox.
+
+## Daily reminders
+
+```mermaid
+sequenceDiagram
+  participant N as n8n daily or manual
+  participant C as Convex
+  loop Bounded pages
+    N->>C: POST /automation/overdue
+    C-->>N: Eligible reminders and cursor
+    loop Each item
+      N->>C: POST /automation/receipts
+      C->>C: Check borrower, current day, deadline, status and key
+      C-->>N: created, duplicate or skipped
+    end
+  end
+```
+
+A return between the read and write suppresses the reminder. A failed batch can run again without repeating already-recorded mock effects. Keeping receipts in Convex avoids reconciling a separate business database with n8n execution history.

@@ -10,7 +10,8 @@ export default function Account() {
       </header>
       <main className="account">
         {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
-        process.env.CLERK_SECRET_KEY && process.env.CLERK_JWT_ISSUER_DOMAIN ? (
+        process.env.CLERK_SECRET_KEY &&
+        process.env.CLERK_JWT_ISSUER_DOMAIN ? (
           <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
             <SignUp fallbackRedirectUrl="/tools" />
           </ClerkProvider>
@@ -25,4 +26,3 @@ export default function Account() {
     </>
   );
 }
-

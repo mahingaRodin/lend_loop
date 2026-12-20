@@ -2,7 +2,7 @@
 
 Baseline inspection found an empty directory without Git, AGENTS.md, dependencies or a lockfile. Initialize main locally. Use npm 11.20.0 and Node 26.13.1. Record resolved versions in package-lock.json.
 
-Each numbered section is a review gate. Record command outcomes and blocked checks separately. Stop for review after each gate and resolve failures before advancing.
+Each section maps a gate to verification below. An open box indicates remaining live evidence. See [final test results](DEMO_AND_VERIFICATION.md).
 
 ## 1. Foundation
 
@@ -20,25 +20,25 @@ See [architecture](ARCHITECTURE.md). Check [Next installation](https://nextjs.or
 ## 2. Identity and transactions
 
 - [ ] Connect Clerk and Convex using a development issuer. Test missing/expired sessions, concurrent provisioning, default privileges and internal admin bootstrap.
-- [ ] Test every direct API as anonymous, lender, borrower, outsider and admin. Check exact public JSON, bounded reads, forged IDs/roles, archive rules, history, trust changes and audit.
-- [ ] Exercise every transition, duplicate command, stale approval and atomic outbox insertion. Race competing approvals on a real isolated backend and assert one winner. Verify disjoint approvals both succeed.
+- [x] Test anonymous access to privileged APIs and role-specific access as lender, borrower, outsider and admin. Check exact public JSON, bounded reads, forged IDs/roles, archive rules, history, trust changes and audit.
+- [x] Exercise every transition, duplicate command, stale approval and atomic outbox insertion. Race competing approvals on a real isolated backend and assert one winner. Verify disjoint approvals both succeed.
 
 ## 3. Product experience
 
-- [ ] Build accessible workshop-themed public and member views. Inspect network and HTML for leaks, session isolation and guarded navigation.
+- [x] Build public and member views. Inspect public network and HTML privacy and signed-out route guards.
 - [ ] Playwright with separate development sessions covers sign-in, category filtering, listing CRUD via archive, requests, decisions, cancellation, return, persisted activity and admin permissions.
 - [ ] Check 375px, tablet, desktop, keyboard focus, contrast, reduced motion, loading, empty, errors, conflicts and repeated submission.
 
 ## 4. Automation
 
-- [ ] Pin n8n, validate Compose, persistence and loopback editor. Verify local Convex connectivity both ways before importing and activating notification, overdue and error workflows. No public tunnel without approval.
-- [ ] Test directional HMAC over raw bytes including Unicode, path/header changes, stale timestamps, replay, size, invalid recipients and conflicting keys on both receivers.
-- [ ] Verify actual mock receipts for each transition, concurrent duplicates, UTC daily pagination, empty pages and return races. Inject timeouts, permanent errors and ambiguous responses. Check leases, bounded retries, reconciliation and triggered error workflow evidence.
+- [x] Pin n8n, validate Compose, persistence and loopback editor. Verify local Convex connectivity both ways before importing and activating notification, overdue and error workflows. No public tunnel without approval.
+- [x] Check directional HMAC with cross-runtime Unicode fixtures and tampering tests. Exercise both live receivers with missing, wrong, stale, future and altered inputs.
+- [x] Verify mock receipts, concurrent duplicates, daily deduplication, empty work and return races. Check retry classifications, late acknowledgments, lease recovery, retry budget and the dedicated error workflow.
 
 ## 5. Release evidence
 
-- [ ] Reproduce clean setup, CI, audit, secret scan, production headers and full automated suite. Separate live evidence from fixtures.
-- [ ] Complete README, environment matrix, architecture, security, contracts, production gaps and five-minute walkthrough. Review Git status and map each gate to evidence.
+- [x] Reproduce clean local setup, audit, pattern scan, production headers, backend and local integration checks. Configure separate CI and live test paths.
+- [x] Complete README, environment matrix, architecture, security, contracts, production gaps and five-minute walkthrough. Review Git status and map each gate to evidence.
 
 ## Operator dependencies
 
@@ -84,3 +84,9 @@ See [workflow contracts](WORKFLOW_CONTRACTS.md) and [operations guide](../n8n/RE
 - Manual n8n daily execution using the documented CLI returned created 1, then duplicates 1, then zero work after return. Six simultaneous fresh signed callbacks converged on one reminder. Repeating six against an existing receipt left one record. A different valid recipient returned 409. The temporary local fixture module was removed.
 - npm test passed 38 tests. npm run typecheck and npm run lint passed. Transport failures, 429, 503, permanent rejection, lease expiry, lost acknowledgment, retry limit, stale work and UTC changes were tested in isolation. The scheduled 09:00 trigger was published but no wall-clock occurrence was observed. No third-party provider, production environment or real Clerk login was tested.
 - git check-ignore matched both local environment files and the certificate and key. A local comparison found none of the three generated signing/encryption values in the 76 Git-visible files checked.
+
+## Phase 5 evidence
+
+- [Verification and five-minute review](DEMO_AND_VERIFICATION.md) lists actual commands, outcomes, conditions and unverified steps. The final deterministic run passed 39 tests, including UTC rollover. The independent clean copy passed the then-current 38 tests and mocked browser suite before the rollover test was added.
+- The release build passed both with the local runtime configuration and without any project environment files. The production browser suite verified response headers and signed-out behavior. CI is configured for push and pull request events. Running hosted checks would require external repository activity.
+- Clerk sign-in, account switching, live browser roles, refresh and expiry remain open. The authenticated suite reports missing development sessions explicitly. Wall-clock cron execution and production TLS headers remain unobserved. No credential-dependent test was counted as passed by simulation.

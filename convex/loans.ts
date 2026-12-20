@@ -1,4 +1,4 @@
-import {observeDay} from "./calendar"
+import { observeDay } from "./calendar";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import {
@@ -140,7 +140,7 @@ export const loanRows = v.array(
   }),
 );
 export async function project(ctx: QueryCtx, rows: Doc<"loans">[]) {
-  await observeDay(ctx)
+  await observeDay(ctx);
   return Promise.all(
     rows.map(async (l) => {
       const tool = await ctx.db.get(l.toolId);

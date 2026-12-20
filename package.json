@@ -18,7 +18,9 @@
     "test:public": "node tests/e2e/public.mjs",
     "test:automation": "node tests/integration/automation.mjs",
     "test:signatures": "node tests/integration/signed.mjs",
-    "relay": "node n8n/relay.mjs"
+    "relay": "node n8n/relay.mjs",
+    "test:members": "node tests/e2e/members.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "7.15.3",
