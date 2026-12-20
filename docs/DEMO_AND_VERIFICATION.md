@@ -22,6 +22,12 @@ Checks ran locally on Windows with Node 26.13.1, npm 11.20.0, Chrome, local Conv
 | Live accounts             | npm run test:members                                         | **Blocked** before opening a browser. No saved development sessions or real Clerk keys were available.                                                                                                                                                                                       |
 | Hosted CI                 | .github/workflows/ci.yml                                     | Defined for pushes and pull requests. No remote run was initiated or verified.                                                                                                                                                                                                               |
 
+## Follow-up verification
+
+The [previous hosted run](https://github.com/mahingaRodin/lend_loop/actions/runs/50399013457) for 30bc3fc failed in the secret check because a whitespace expression crossed newlines after empty example assignments. Local commit be39094 restricts those matches to horizontal whitespace. The updated checker passes locally. Hosted checks for the corrected revision remain pending.
+
+The [automatic trigger smoke test](../n8n/README.md#automatic-schedule-smoke-test) ran in a disposable database with a ten-second interval. The empty run completed in trigger mode with all counters zero. A second trigger created one mock reminder for an isolated overdue fixture. Six parallel callbacks left exactly one receipt, a conflicting recipient was rejected, and the fixture was returned and archived. The original 09:00 UTC rule was verified in the export but its wall-clock firing has not been observed. After restart the regular service was healthy and all five notification transition checks passed again.
+
 ## Reproduce the local checks
 
 Follow the [setup guide](../README.md) first. Use Windows Chrome for Playwright or set BROWSER_CHANNEL to a supported installed channel. The local test scripts expect a dedicated Convex backend on port 3210 and the generated local operator configuration. Run the public test after the production build. It starts its own server on 4353. Use separate terminals for Convex, the callback relay and Next.js. Tests leave fictitious loan history and archived listings. Use an isolated disposable project.

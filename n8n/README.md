@@ -33,6 +33,18 @@ docker compose exec -T -e N8N_RUNNERS_BROKER_PORT=5681 n8n n8n execute --id=Lend
 
 ## Local verification
 
+### Automatic schedule smoke test
+
+With local Convex and the TLS relay running, execute this PowerShell command from the repository root. Use an isolated development backend. Any overdue fixture can receive a real simulated receipt.
+
+```powershell
+docker compose run --rm --no-deps -T -e N8N_USER_FOLDER=/tmp/lendloop-schedule -v "${PWD}/tests/integration/schedule.mjs:/tmp/check.mjs:ro" --entrypoint node n8n /tmp/check.mjs
+```
+
+The test checks the exported daily UTC rule, then imports a copy into a temporary n8n database with a ten-second interval. It waits for a trigger-mode execution to complete the signed callback path. It publishes no editor ports and leaves the regular workflow schedule unchanged. Success with zero work verifies the empty page. To test delivery, use the overdue fixture below before the test. For evidence of an actual 09:00 run, keep the regular service, Convex and relay running across 09:00 UTC and filter timestamped container logs for `LendLoop reminder summary`. Restart the regular service after updating the mounted node.
+
+### Other local tests
+
 - npm run test:automation uses local operator impersonation and fictitious accounts. It expects a running local stack, creates a tool and verifies five transition types via persisted activity. The listing is archived after the test.
 - npm run test:signatures sends invalid requests to both receivers and deliberately sends a signed nonexistent target to the production webhook. Expect HTTP 500 for that deliberate failure and a redacted entry from the Error Trigger. Inspect with docker compose logs n8n filtered for "LendLoop failure". Re-run test:automation to show recovery.
 - For overdue testing only, copy tests/integration/overdue.fixture.txt to convex/localFixture.ts in the isolated local deployment. Wait for dev sync, then run npx convex run localFixture:seed. Run the daily command twice. Expect one created and one duplicate for this fixture. Run node tests/integration/return-fixture.mjs to test six parallel callbacks and a contradictory recipient, return and archive. Run the daily command again. For a fresh callback race, seed a second fixture and run the return script immediately. Remove only that temporary localFixture.ts after testing and wait for codegen. Never include it in a release.

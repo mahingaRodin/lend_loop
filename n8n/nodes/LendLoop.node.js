@@ -189,7 +189,14 @@ class LendLoop {
         else if (outcome === "duplicate") duplicates++;
         else skipped++;
       }
-      if (!response.cursor) return output({ created, duplicates, skipped });
+      if (!response.cursor) {
+        const summary = { created, duplicates, skipped };
+        console.log(
+          "LendLoop reminder summary",
+          JSON.stringify({ mode: this.getMode(), ...summary }),
+        );
+        return output(summary);
+      }
       if (cursor === response.cursor) throw Error("CURSOR_STALLED");
       cursor = response.cursor;
     }
