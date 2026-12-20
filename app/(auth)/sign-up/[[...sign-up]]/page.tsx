@@ -12,7 +12,7 @@ export default function Account() {
         {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
         process.env.CLERK_SECRET_KEY &&
         process.env.CLERK_JWT_ISSUER_DOMAIN ? (
-          <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+          <ClerkProvider dynamic signInUrl="/sign-in" signUpUrl="/sign-up">
             <SignUp fallbackRedirectUrl="/tools" />
           </ClerkProvider>
         ) : (

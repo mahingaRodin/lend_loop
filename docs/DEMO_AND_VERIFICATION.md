@@ -2,7 +2,7 @@
 
 ## What was actually verified
 
-Checks ran locally on Windows with Node 26.13.1, npm 11.20.0, Chrome, local Convex, Docker Desktop and n8n 3.6.8. The live automation tests use local operator impersonation and a real mock-receipt database. They do not test Clerk credentials or send messages to people.
+Checks ran locally on Windows with Node 26.13.1, npm 11.20.0, Chrome, local Convex, Docker Desktop and n8n 3.6.8. Standalone automation scripts use local identity simulation. The separate member test uses real Clerk development sessions. All notifications are simulated.
 
 | Gate                      | Command                                                      | Observed outcome                                                                                                                                                                                                                                                                             |
 | ------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,12 +19,18 @@ Checks ran locally on Windows with Node 26.13.1, npm 11.20.0, Chrome, local Conv
 | Daily reminders           | Manual n8n CLI and node tests/integration/return-fixture.mjs | Phase 4 observed one creation, one duplicate, then no work after return. Six parallel writes converged on one receipt. See [commands](../n8n/README.md).                                                                                                                                     |
 | Configuration             | docker compose config --quiet, docker compose ps             | Configuration valid, service healthy on loopback. Three workflows persisted after restart.                                                                                                                                                                                                   |
 | Secret hygiene            | npm run check:secrets, git check-ignore                      | Git-visible pattern check passed. Local session, key, environment and database paths are ignored.                                                                                                                                                                                            |
-| Live accounts             | npm run test:members                                         | **Blocked** before opening a browser. No saved development sessions or real Clerk keys were available.                                                                                                                                                                                       |
-| Hosted CI                 | .github/workflows/ci.yml                                     | Defined for pushes and pull requests. No remote run was initiated or verified.                                                                                                                                                                                                               |
+| Live accounts             | npm run test:members                                         | Passed with three separate Clerk development sessions on the local production build. See below.                                                                                                                                                                                              |
+| Hosted CI                 | .github/workflows/ci.yml                                     | [GitHub run 50620172926](https://github.com/mahingaRodin/lend_loop/actions/runs/50620172926) passed for cda12ed. Live account checks are separate.                                                                                                                                           |
+
+## Clerk development verification
+
+Chrome reached the real Clerk sign-in form from a protected route. Three disposable accounts signed in through short-lived Clerk sign-in tickets. This verified real sessions and the Convex issuer, but did not exercise a human password, email code or Google login. The Playwright suite created and edited a tool, filtered the catalogue, requested, approved and returned a loan, inspected mock activity, cancelled and declined additional requests, checked borrower denial, granted and revoked trust and archived the listing. The final pages fit 375, 768 and 1440 pixel viewports.
+
+A separate local browser check waited past the original token lifetime. Convex accepted the refreshed token and rejected the expired one. Signing out redirected a protected request to sign-in. Switching to a borrower in that same browser denied admin access and hid the admin link. The temporary local identities were retired, the admin role revoked and all three disposable Clerk users and saved sessions removed. Archived fixture records remain for referential integrity.
 
 ## Follow-up verification
 
-The [previous hosted run](https://github.com/mahingaRodin/lend_loop/actions/runs/50399013457) for 30bc3fc failed in the secret check because a whitespace expression crossed newlines after empty example assignments. Local commit be39094 restricts those matches to horizontal whitespace. The updated checker passes locally. Hosted checks for the corrected revision remain pending.
+The [previous hosted run](https://github.com/mahingaRodin/lend_loop/actions/runs/50399013457) for 30bc3fc failed in the secret check because a whitespace expression crossed newlines after empty example assignments. Local commit be39094 restricts those matches to horizontal whitespace. The updated checker passes locally. The corrected scanner also passed on GitHub.
 
 The [automatic trigger smoke test](../n8n/README.md#automatic-schedule-smoke-test) ran in a disposable database with a ten-second interval. The empty run completed in trigger mode with all counters zero. A second trigger created one mock reminder for an isolated overdue fixture. Six parallel callbacks left exactly one receipt, a conflicting recipient was rejected, and the fixture was returned and archived. The original 09:00 UTC rule was verified in the export but its wall-clock firing has not been observed. After restart the regular service was healthy and all five notification transition checks passed again.
 
@@ -57,7 +63,7 @@ npx playwright open --channel=chrome --save-storage=.auth/admin.json http://127.
 npm run test:members
 ```
 
-Bootstrap the admin through the private dashboard before running the suite. Use fresh sessions and a functioning local notification stack. The member test creates and edits a fixture, requests dates, approves and returns, checks activity and admin denial, then archives as admin. Separately verify sign-out, account switching, refresh, expired tokens, decline, cancel and trust changes. Remove the local browser states after testing. No automatic 09:00 UTC execution, real overnight browser refresh, TLS HSTS deployment or hosted CI run has been observed.
+Bootstrap the admin through the private dashboard before running the suite. Use fresh sessions and the functioning local notification stack. Delete the temporary session files after testing. The test changes trust for the fixture lender, so use an initially untrusted disposable account. Production TLS and a real-time 09:00 UTC firing remain unobserved.
 
 ## Five-minute walkthrough
 

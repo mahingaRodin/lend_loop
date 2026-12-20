@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 export default async function Protected({ children }: { children: ReactNode }) {
   await auth.protect();
   return (
-    <ClerkProvider>
+    <ClerkProvider dynamic>
       <Session>
         <Shell>{children}</Shell>
       </Session>

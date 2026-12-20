@@ -67,6 +67,21 @@ try {
   await expect(card(borrower)).toContainText("Mock recorded", {
     timeout: 30000,
   });
+  for (const [actor, action, submit, status] of [
+    [borrower, "Cancel request", "Confirm cancellation", "Cancelled"],
+    [owner, "Decline", "Confirm decline", "Declined"],
+  ]) {
+    await go(borrower, "/tools");
+    await button(card(borrower), "Request dates").click();
+    for (const field of ["Start date", "End date"])
+      await dialog(borrower).getByLabel(field).fill(today);
+    await button(dialog(borrower), "Send request").click();
+    await expect(card(borrower)).toContainText("Request sent");
+    await go(borrower, "/my-requests");
+    await button(card(actor), action).click();
+    await button(dialog(actor), submit).click();
+    await expect(card(borrower).filter({ hasText: status })).toBeVisible();
+  }
   await go(borrower, "/admin");
   await expect(
     borrower
@@ -75,6 +90,14 @@ try {
   ).toBeVisible();
   await go(admin, "/admin");
   const listing = card(admin).filter({ has: button(admin, "Archive") });
+  await go(owner, "/tools");
+  for (const action of ["Mark Trusted Lender", "Revoke trust"]) {
+    await button(listing, action).click();
+    await button(dialog(admin), "Confirm change").click();
+    await expect(
+      card(owner).getByText("Trusted Lender", { exact: true }),
+    ).toHaveCount(action === "Revoke trust" ? 0 : 1);
+  }
   await button(listing, "Archive").click();
   await button(dialog(admin), "Confirm archive").click();
   await expect(card(admin).filter({ hasText: "Archived" })).toBeVisible();

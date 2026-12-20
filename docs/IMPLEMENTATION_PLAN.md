@@ -19,14 +19,14 @@ See [architecture](ARCHITECTURE.md). Check [Next installation](https://nextjs.or
 
 ## 2. Identity and transactions
 
-- [ ] Connect Clerk and Convex using a development issuer. Test missing/expired sessions, concurrent provisioning, default privileges and internal admin bootstrap.
+- [x] Connect Clerk and Convex using a development issuer. Test missing/expired sessions, concurrent provisioning, default privileges and internal admin bootstrap.
 - [x] Test anonymous access to privileged APIs and role-specific access as lender, borrower, outsider and admin. Check exact public JSON, bounded reads, forged IDs/roles, archive rules, history, trust changes and audit.
 - [x] Exercise every transition, duplicate command, stale approval and atomic outbox insertion. Race competing approvals on a real isolated backend and assert one winner. Verify disjoint approvals both succeed.
 
 ## 3. Product experience
 
 - [x] Build public and member views. Inspect public network and HTML privacy and signed-out route guards.
-- [ ] Playwright with separate development sessions covers sign-in, category filtering, listing CRUD via archive, requests, decisions, cancellation, return, persisted activity and admin permissions.
+- [x] Playwright with separate Clerk development sessions covers ticket sign-in, category filtering, listing CRUD via archive, requests, decisions, cancellation, return, persisted activity and admin permissions.
 - [ ] Check 375px, tablet, desktop, keyboard focus, contrast, reduced motion, loading, empty, errors, conflicts and repeated submission.
 
 ## 4. Automation
@@ -89,4 +89,4 @@ See [workflow contracts](WORKFLOW_CONTRACTS.md) and [operations guide](../n8n/RE
 
 - [Verification and five-minute review](DEMO_AND_VERIFICATION.md) lists actual commands, outcomes, conditions and unverified steps. The final deterministic run passed 39 tests, including UTC rollover. The independent clean copy passed the then-current 38 tests and mocked browser suite before the rollover test was added.
 - The release build passed both with the local runtime configuration and without any project environment files. The production browser suite verified response headers and signed-out behavior. CI is configured for push and pull request events. Running hosted checks would require external repository activity.
-- Clerk sign-in, account switching, live browser roles, refresh and expiry remain open. The authenticated suite reports missing development sessions explicitly. Wall-clock cron execution and production TLS headers remain unobserved. No credential-dependent test was counted as passed by simulation.
+- Follow-up checks passed for Clerk ticket sign-in, account switching, live browser roles, refresh and token expiry. See the final verification guide. Production HTTPS, a full accessibility audit and a real-time daily firing remain outside the observed results.

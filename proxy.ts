@@ -62,6 +62,23 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     result instanceof Response
       ? result
       : new NextResponse(null, { status: 503 });
+  // Clerk forwards auth headers via a same-page rewrite. Next normalizes
+  // loopback addresses to localhost, which can proxy the page back to itself.
+  const rewrite = response.headers.get("x-middleware-rewrite");
+  if (
+    rewrite &&
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.get("host") ?? "")
+  ) {
+    const target = new URL(rewrite, req.url);
+    if (
+      target.origin === req.nextUrl.origin &&
+      target.pathname === req.nextUrl.pathname &&
+      target.search === req.nextUrl.search
+    ) {
+      response.headers.delete("x-middleware-rewrite");
+      response.headers.set("x-middleware-next", "1");
+    }
+  }
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Content-Type-Options", "nosniff");
